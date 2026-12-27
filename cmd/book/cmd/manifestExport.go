@@ -27,8 +27,9 @@ import (
 	"github.com/ory/viper"
 	apiclient "github.com/practable/book/internal/client/client"
 	"github.com/practable/book/internal/client/client/admin"
+	"github.com/practable/book/internal/client/models"
 	"github.com/spf13/cobra"
-	"gopkg.in/yaml.v2"
+	"sigs.k8s.io/yaml"
 )
 
 // checkCmd represents the check command
@@ -87,25 +88,22 @@ The exported manifest is printed to stdout, and can be piped to a file if requir
 			os.Exit(1)
 		}
 
-		switch format {
-
-		case "json":
-			mj, err := json.Marshal(status.Payload)
-			if err != nil {
-				fmt.Printf("Error: failed to marshal exported manifest because %s\n", err.Error())
-				os.Exit(1)
-			}
-			fmt.Println(string(mj))
-		default:
-			my, err := yaml.Marshal(status.Payload)
-			if err != nil {
-				fmt.Printf("Error: failed to marshal exported manifest because %s\n", err.Error())
-				os.Exit(1)
-			}
-			fmt.Println(string(my))
+		data, err := marshalManifest(status.Payload, format)
+		if err != nil {
+			fmt.Printf("Error: failed to marshal exported manifest because %s\n", err.Error())
+			os.Exit(1)
 		}
+		fmt.Println(string(data))
 		os.Exit(0)
 	},
+}
+
+func marshalManifest(manifest *models.Manifest, format string) ([]byte, error) {
+	if format == "json" {
+		return json.Marshal(manifest)
+	}
+	// The generated client uses JSON tags for the manifest field names.
+	return yaml.Marshal(manifest)
 }
 
 func init() {
