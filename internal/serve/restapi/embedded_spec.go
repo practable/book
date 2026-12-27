@@ -943,7 +943,13 @@ func init() {
         ],
         "responses": {
           "204": {
-            "description": "OK - No Content"
+            "description": "OK - No Content",
+            "headers": {
+              "Booking-Name": {
+                "type": "string",
+                "description": "Name of the new booking to use as booking_name in GetActivity or CancelBooking."
+              }
+            }
           },
           "401": {
             "$ref": "#/responses/Unauthorized"
@@ -3523,7 +3529,13 @@ func init() {
         ],
         "responses": {
           "204": {
-            "description": "OK - No Content"
+            "description": "OK - No Content",
+            "headers": {
+              "Booking-Name": {
+                "type": "string",
+                "description": "Name of the new booking to use as booking_name in GetActivity or CancelBooking."
+              }
+            }
           },
           "401": {
             "description": "Unauthorized",

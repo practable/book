@@ -666,6 +666,10 @@ paths:
       responses:
         204:
           description: 'OK - No Content'
+          headers:
+            Booking-Name:
+              type: string
+              description: Name of the new booking to use as booking_name in GetActivity or CancelBooking.
         401:
           $ref: '#/responses/Unauthorized'
         404:

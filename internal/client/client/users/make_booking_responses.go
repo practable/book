@@ -68,6 +68,10 @@ func NewMakeBookingNoContent() *MakeBookingNoContent {
 OK - No Content
 */
 type MakeBookingNoContent struct {
+
+	/* Name of the new booking to use as booking_name in GetActivity or CancelBooking.
+	 */
+	BookingName string
 }
 
 // IsSuccess returns true when this make booking no content response has a 2xx status code
@@ -104,6 +108,13 @@ func (o *MakeBookingNoContent) String() string {
 }
 
 func (o *MakeBookingNoContent) readResponse(response runtime.ClientResponse, consumer runtime.Consumer, formats strfmt.Registry) error {
+
+	// hydrates response header Booking-Name
+	hdrBookingName := response.GetHeader("Booking-Name")
+
+	if hdrBookingName != "" {
+		o.BookingName = hdrBookingName
+	}
 
 	return nil
 }

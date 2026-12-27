@@ -569,7 +569,7 @@ func makeBookingHandler(config config.ServerConfig) func(users.MakeBookingParams
 
 		log.Debug(when)
 
-		_, err = config.Store.MakeBooking(params.SlotName, params.UserName, when)
+		booking, err := config.Store.MakeBooking(params.SlotName, params.UserName, when)
 
 		if err != nil {
 			c := "404"
@@ -577,9 +577,7 @@ func makeBookingHandler(config config.ServerConfig) func(users.MakeBookingParams
 			return users.NewMakeBookingNotFound().WithPayload(&models.Error{Code: &c, Message: &m})
 		}
 
-		// existing UI ignores any booking info in response to booking request
-		// so save sending info we don't need (revisit if UI develops a need for info at this stage)
-		return users.NewMakeBookingNoContent()
+		return users.NewMakeBookingNoContent().WithBookingName(booking.Name)
 
 	}
 }

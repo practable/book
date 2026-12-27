@@ -21,6 +21,10 @@ const MakeBookingNoContentCode int = 204
 swagger:response makeBookingNoContent
 */
 type MakeBookingNoContent struct {
+	/*Name of the new booking to use as booking_name in GetActivity or CancelBooking.
+
+	 */
+	BookingName string `json:"Booking-Name"`
 }
 
 // NewMakeBookingNoContent creates MakeBookingNoContent with default headers values
@@ -29,8 +33,26 @@ func NewMakeBookingNoContent() *MakeBookingNoContent {
 	return &MakeBookingNoContent{}
 }
 
+// WithBookingName adds the bookingName to the make booking no content response
+func (o *MakeBookingNoContent) WithBookingName(bookingName string) *MakeBookingNoContent {
+	o.BookingName = bookingName
+	return o
+}
+
+// SetBookingName sets the bookingName to the make booking no content response
+func (o *MakeBookingNoContent) SetBookingName(bookingName string) {
+	o.BookingName = bookingName
+}
+
 // WriteResponse to the client
 func (o *MakeBookingNoContent) WriteResponse(rw http.ResponseWriter, producer runtime.Producer) {
+
+	// response header Booking-Name
+
+	bookingName := o.BookingName
+	if bookingName != "" {
+		rw.Header().Set("Booking-Name", bookingName)
+	}
 
 	rw.Header().Del(runtime.HeaderContentType) //Remove Content-Type on empty responses
 
