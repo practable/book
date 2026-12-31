@@ -2192,6 +2192,13 @@ func (s *Store) pruneUserBookings(user string) {
 	for k, v := range stale {
 		u.OldBookings[k] = v
 		delete(u.Bookings, k)
+
+		// Queries read the store-wide maps. A cancellation or replacement
+		// may already have removed this booking or reused its name.
+		if s.Bookings[k] == v {
+			s.OldBookings[k] = v
+			delete(s.Bookings, k)
+		}
 	}
 
 }

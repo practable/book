@@ -2227,28 +2227,56 @@ func TestGetBookingsForGetOldBookingsFor(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 0, len(bm))
 
-	// move forward a day to make bookings old
-	s.SetNow(func() time.Time { return time.Date(2022, 12, 5, 1, 0, 0, 0, time.UTC) })
-	s.pruneBookings()
+	// Let both bookings expire without running the periodic cleanup.
+	s.SetNow(func() time.Time { return when.End.Add(time.Second) })
 
 	bm, err = s.GetBookingsFor("u-a")
 	assert.NoError(t, err)
-	assert.Equal(t, 0, len(bm))
-
-	bm, err = s.GetBookingsFor("u-b")
-	assert.NoError(t, err)
-	assert.Equal(t, 0, len(bm))
+	assert.Empty(t, bm)
+	assert.Len(t, s.ExportBookings(), 1)
+	assert.Len(t, s.ExportOldBookings(), 1)
 
 	bm, err = s.GetOldBookingsFor("u-a")
 	assert.NoError(t, err)
-	assert.Equal(t, 1, len(bm))
-	assert.Equal(t, "sl-a", bm[0].Slot)
+	if assert.Len(t, bm, 1) {
+		assert.Equal(t, "sl-a", bm[0].Slot)
+	}
 
+	// The second user checks their history first.
 	bm, err = s.GetOldBookingsFor("u-b")
 	assert.NoError(t, err)
-	assert.Equal(t, 1, len(bm))
-	assert.Equal(t, "sl-b", bm[0].Slot)
+	if assert.Len(t, bm, 1) {
+		assert.Equal(t, "sl-b", bm[0].Slot)
+	}
 
+	bm, err = s.GetBookingsFor("u-b")
+	assert.NoError(t, err)
+	assert.Empty(t, bm)
+
+}
+
+func TestPruneUserBookingsKeepsReplacement(t *testing.T) {
+	m := Manifest{}
+	assert.NoError(t, yaml.Unmarshal(manifestYAML, &m))
+	s := New()
+	assert.NoError(t, s.ReplaceManifest(m))
+	now := time.Date(2022, 11, 5, 1, 0, 0, 0, time.UTC)
+	s.SetNow(func() time.Time { return now })
+	when := interval.Interval{Start: now.Add(time.Hour), End: now.Add(70 * time.Minute)}
+
+	original, err := s.MakeBookingWithName("sl-a", "u-a", when, "booking", false)
+	assert.NoError(t, err)
+	assert.NoError(t, s.CancelBooking(original, "test"))
+	replacement, err := s.MakeBookingWithName("sl-b", "u-b", when, original.Name, false)
+	assert.NoError(t, err)
+
+	// Pruning the cancelled booking must not remove the replacement.
+	current, err := s.GetBookingsFor("u-a")
+	assert.NoError(t, err)
+	assert.Empty(t, current)
+	current, err = s.GetBookingsFor("u-b")
+	assert.NoError(t, err)
+	assert.Equal(t, []Booking{replacement}, current)
 }
 
 func TestGetPolicyStatusFor(t *testing.T) {
@@ -2296,6 +2324,12 @@ func TestGetPolicyStatusFor(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, d, ps.Usage)
 
+	s.SetNow(func() time.Time { return when.End.Add(time.Second) })
+	ps, err = s.GetPolicyStatusFor(user, policy)
+	assert.NoError(t, err)
+	assert.Equal(t, int64(0), ps.CurrentBookings)
+	assert.Equal(t, int64(1), ps.OldBookings)
+	assert.Equal(t, d, ps.Usage)
 }
 
 func TestGetGroupsFor(t *testing.T) {
